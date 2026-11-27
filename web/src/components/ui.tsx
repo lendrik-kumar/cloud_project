@@ -47,12 +47,13 @@ export function Empty({ title, children }: { title: string; children?: ReactNode
   );
 }
 
-export function EnrollBadge({ status, error }: { status: EnrollStatus; error?: string | null }) {
+export function EnrollBadge({ status, error, busy = false }: { status: EnrollStatus; error?: string | null; busy?: boolean }) {
   const info = ENROLL_LABELS[status] ?? { label: status, tone: 'neutral', hint: '' };
+  const icon = info.tone === 'good' ? '✓' : info.tone === 'bad' ? '!' : '○';
   return (
     <span className={`badge badge-${info.tone}`} title={error || info.hint}>
-      {status === 'PENDING' ? <Spinner small /> : <span aria-hidden="true">{info.tone === 'good' ? '✓' : '!'}</span>}
-      {info.label}
+      {busy ? <Spinner small /> : <span aria-hidden="true">{icon}</span>}
+      {busy && status === 'PENDING' ? 'Processing' : info.label}
     </span>
   );
 }

@@ -1,0 +1,305 @@
+% CloudAttend - UCS531 Cloud Computing project report (title page + 4 pages)
+% Build:  pdflatex CloudAttend_Report.tex   (run twice)
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[left=2cm,right=2cm,top=2cm,bottom=2cm,headheight=14pt,headsep=8pt,footskip=20pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage[table]{xcolor}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{multicol}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc,fit,backgrounds}
+\usepackage[hidelinks,pdftitle={CloudAttend - UCS531 Project Report},pdfauthor={Sanket Kamboj}]{hyperref}
+
+% ---------------- editable details (from the project proposal) ----------------
+\newcommand{\courseLine}{UCS531 - Cloud Computing}
+\newcommand{\projectTitle}{CloudAttend}
+\newcommand{\projectSubtitle}{A Serverless Face-Recognition Attendance System on AWS}
+\newcommand{\projectTagline}{Rekognition $\cdot$ Lambda $\cdot$ API Gateway $\cdot$ DynamoDB $\cdot$ Cognito $\cdot$ CloudFront $\cdot$ AWS CDK}
+\newcommand{\studentRoll}{1024031043}
+\newcommand{\studentName}{Sanket Kamboj}
+\newcommand{\studentEmail}{skamboj\_be24@thapar.edu}
+\newcommand{\labSlot}{Lab L202, Friday 1:50 PM}
+\newcommand{\facultyName}{Samya Muhari}
+\newcommand{\reportDate}{November 2026}
+\newcommand{\liveUrl}{https://d2di3cn41yfc1c.cloudfront.net}
+
+% ---------------- layout helpers ----------------
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\renewcommand{\arraystretch}{1.18}
+\captionsetup{font=small,labelfont=bf,skip=4pt}
+\captionsetup[sub]{font=footnotesize,skip=2pt}
+\titleformat{\section}{\normalfont\large\bfseries}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalfont\normalsize\bfseries}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{9pt}{3pt}
+\titlespacing*{\subsection}{0pt}{6pt}{2pt}
+\newcommand{\code}[1]{\texttt{#1}}
+\newenvironment{tightlist}{\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}\setlength{\topsep}{2pt}}{\end{itemize}}
+\newenvironment{tightenum}{\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}\setlength{\topsep}{2pt}}{\end{enumerate}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+% screenshot, or a placeholder box while the file doesn't exist yet
+\newcommand{\shot}[2][]{\IfFileExists{figures/#2}%
+  {\includegraphics[width=\linewidth,#1]{figures/#2}}%
+  {\fbox{\parbox[c][0.6\linewidth][c]{0.95\linewidth}{\centering\small screenshot: #2}}}}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\projectTitle{} -- \courseLine{} Project Report}
+\fancyhead[R]{\small\studentName{} (\studentRoll)}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\lstset{basicstyle=\ttfamily\scriptsize,frame=single,rulecolor=\color{black!25},
+  backgroundcolor=\color{gray!6},columns=fullflexible,keepspaces=true,
+  aboveskip=4pt,belowskip=2pt,xleftmargin=2pt,xrightmargin=2pt,breaklines=true}
+
+% TikZ styles for the architecture diagram
+\definecolor{awsorange}{RGB}{236,114,17}
+\tikzset{
+  svc/.style={draw=black!70,rounded corners=2pt,fill=white,align=center,font=\footnotesize,
+              text width=2.8cm,minimum height=0.95cm,inner sep=2pt},
+  hot/.style={svc,fill=awsorange!13,draw=awsorange!80!black},
+  flow/.style={-{Latex[length=2mm]},semithick},
+  badge/.style={circle,fill=awsorange!90!black,text=white,font=\scriptsize\bfseries,
+                minimum size=0.42cm,inner sep=0pt},
+}
+\newcommand{\badgeat}[2]{\node[badge] at (#1) {#2};}
+
+\begin{document}
+
+% =====================================================================
+%  TITLE PAGE (layout follows the department's report format)
+% =====================================================================
+\begin{titlepage}
+\centering
+\vspace*{2.2cm}
+\includegraphics[height=3.2cm]{figures/thapar_logo.jpeg}\par
+\vspace{0.9cm}
+{\large\bfseries \courseLine\par}
+\vspace{2pt}
+{\large PROJECT REPORT\par}
+\vspace{1.4cm}
+{\fontsize{24}{29}\selectfont\bfseries \projectTitle\par}
+\vspace{4pt}
+{\Large \projectSubtitle\par}
+\vspace{4pt}
+{\small \projectTagline\par}
+\vspace{1.8cm}
+{\large\bfseries Submitted by:\par}
+\vspace{6pt}
+{\large \studentRoll\ \ \studentName\par}
+\vspace{4pt}
+{\normalsize \studentEmail\par}
+\vspace{2pt}
+{\normalsize \labSlot \qquad BE Third Year, CSE\par}
+\vspace{1.4cm}
+{\large\bfseries Submitted to:\par}
+\vspace{6pt}
+{\normalsize \facultyName\par}
+{\small Faculty Advisor\par}
+\vfill
+{\large \reportDate\par}
+\vspace{4pt}
+{\large\bfseries Computer Science and Engineering Department\par}
+{\normalsize Thapar Institute of Engineering and Technology, Patiala\par}
+\vspace*{0.6cm}
+\end{titlepage}
+
+\setcounter{page}{1}
+
+% =====================================================================
+\section{Introduction}
+Manual roll-calls waste lecture time and are easy to proxy. \textbf{CloudAttend} marks attendance from a classroom photo. Each student is enrolled once with a reference photo, which is indexed in an Amazon Rekognition face collection. In class, the teacher uploads one or more photos from the browser. The upload triggers a Lambda function that detects every face, matches it against the students on that class's roster, and records who is present in DynamoDB. Students who were absent and have fallen below the attendance threshold get an e-mail through SNS. The backend is entirely serverless and event-driven: it has no servers to manage and costs nothing while idle. The whole system is defined as code in AWS CDK and deploys with one command. It is live at \url{\liveUrl}.
+
+\textbf{Objectives}, all met:
+\begin{tightenum}
+  \item Automate attendance with face recognition, including multi-photo sessions and a manual override.
+  \item Build a fully serverless, event-driven pipeline: S3 $\rightarrow$ Lambda $\rightarrow$ Rekognition $\rightarrow$ DynamoDB.
+  \item Secure access with role-based login (teacher/student) using Cognito groups and a JWT authorizer.
+  \item Deploy and monitor the system on AWS with Infrastructure as Code: CDK, CloudWatch dashboard, alarms and a budget.
+\end{tightenum}
+
+% =====================================================================
+\section{System Architecture}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=7mm and 8mm]
+  % row 1: clients and the API edge
+  \node[svc] (web) {CloudFront + S3\\(React dashboard)};
+  \node[svc, right=of web] (user) {Teacher / Student\\(web browser)};
+  \node[svc, right=of user] (cog) {Amazon Cognito\\(login, groups)};
+  \node[svc, right=of cog] (api) {API Gateway\\(REST, 14 routes)};
+  % row 2: storage event -> compute
+  \node[svc, below=of user] (s3) {Amazon S3\\(photo bucket)};
+  \node[hot, below=of cog] (lam) {AWS Lambda\\api $\cdot$ enroll $\cdot$ process\_photo};
+  % row 3: what the Lambdas talk to
+  \node[svc, below=of s3] (sns) {Amazon SNS\\(low-attendance e-mail)};
+  \node[hot, below=of lam] (rek) {Amazon Rekognition\\(face collection)};
+  \node[svc, below=of api, yshift=-17.5mm] (ddb) {Amazon\\DynamoDB (5 tables)};
+  \node[svc, below=of web, yshift=-17.5mm, fill=gray!8] (mon) {CloudWatch $\cdot$ IAM\\Budgets $\cdot$ AWS CDK};
+
+  \draw[flow,<->] (web) -- (user);
+  \draw[flow] (user) -- node[badge,midway]{1} (cog);
+  \draw[flow,dashed] (cog) -- node[above=1pt,font=\scriptsize]{JWT} (api);
+  \draw[flow] (user.north) -- ++(0,0.45) -| node[badge,pos=0.25]{7} (api.north);
+  \draw[flow] (user) -- node[badge,midway]{2} (s3);
+  \draw[flow] (s3) -- node[badge,midway]{3} (lam);
+  \draw[flow] (api.south) |- (lam.east);
+  \draw[flow] (lam) -- node[badge,midway]{4} (rek);
+  \draw[flow] (lam.south east) -- node[badge,midway]{5} (ddb.north west);
+  \draw[flow] (lam.south west) -- node[badge,midway]{6} (sns.north east);
+  \begin{scope}[on background layer]
+    \node[draw=black!40,dashed,rounded corners=6pt,fill=gray!3,inner sep=6pt,fit=(web)(api)(mon)(ddb)] {};
+  \end{scope}
+\end{tikzpicture}
+\caption{Architecture. (1) Sign in through Cognito. (2) The browser uploads the photo to S3 with a pre-signed URL. (3) The S3 event triggers Lambda. (4) Faces are detected and matched with Rekognition. (5) Present students are written to DynamoDB. (6) SNS e-mails low-attendance students. (7) The dashboard reads reports through API Gateway.}
+\label{fig:arch}
+\end{figure}
+
+% =====================================================================
+\section{Implementation}
+\subsection{Key design decisions}
+\begin{tightlist}
+  \item \textbf{Roster-scoped matching.} Each detected face is cropped (with padding, and small faces upscaled) and searched separately. The best match that is on the class roster wins, and each student can claim at most one face per photo.
+  \item \textbf{Multi-photo, idempotent sessions.} Large rooms need 2--3 photos. Results are appended to the session and the present students combined. A \code{processedKeys} set makes a repeated S3 event a no-op before any paid call is made.
+  \item \textbf{Low-attendance alerts without spam.} After the last pending photo of a session, only roster students who were absent \emph{and} below 75\% (once the class has at least 3 sessions) are e-mailed, once per session.
+  \item \textbf{Security.} Teachers only see classes they created, and students can only read their own report. Both buckets are private. Each Lambda has its own least-privilege IAM role, with Rekognition actions scoped to the collection ARN.
+  \item \textbf{Free-tier by design.} DynamoDB uses fixed provisioned capacity (16 RCU / 15 WCU, inside the always-free 25/25) and API Gateway detailed metrics are off. A monthly Rekognition cap (900 calls per API group) stops analysis before the free tier runs out. A zero-spend AWS Budget e-mails on any charge of \$0.01 or more.
+\end{tightlist}
+
+\subsection{AWS services and configuration}
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}l Y@{}}
+\toprule
+\textbf{Service} & \textbf{Role and configuration in CloudAttend} \\
+\midrule
+AWS Lambda & Python 3.12 on ARM64. \code{api}: one router behind API Gateway. \code{enroll}: indexes a reference face. \code{process\_photo}: matches a class photo (Pillow for EXIF rotation, resizing and face crops). \\
+API Gateway & REST API with 14 routes, all behind a Cognito user-pool authorizer, throttled to 20 req/s, with CORS on error responses. \\
+Amazon S3 & Private photo bucket (TLS-only, SSE-S3). The browser uploads directly with 5-minute pre-signed URLs, and the upload event triggers Lambda. A second private bucket hosts the React app. \\
+Rekognition & Collection \code{cloudattend-students}. \code{DetectFaces} on the photo, then \code{SearchFacesByImage} on each face crop. Only matches on the class roster are accepted. \\
+DynamoDB & Students, Classes, Sessions, Attendance (with GSI \code{by-student}), plus Usage, which counts Rekognition calls. \\
+Cognito & Groups \code{teacher}/\code{student}, no self sign-up, and an immutable \code{custom:studentId}. Teachers create student logins, and Cognito e-mails a temporary password. \\
+SNS & One topic. Each student's e-mail subscribes with a filter policy on their own \code{studentId}. \\
+CloudFront & Serves the dashboard over HTTPS through Origin Access Control, with the SPA fallback to \code{index.html}. \\
+CloudWatch & Dashboard of Lambda, API and face metrics (Embedded Metric Format), and four error alarms that e-mail the admin. \\
+AWS CDK & One TypeScript stack (\code{CloudAttendStack}) for every resource. \code{npm run deploy} builds the web app and deploys it. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Data model (DynamoDB)}
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}l l Y@{}}
+\toprule
+\textbf{Table} & \textbf{Key} & \textbf{Main attributes} \\
+\midrule
+Students & \code{studentId} & name, e-mail, \code{enrollStatus}, \code{faceId} (Rekognition), SNS subscription flag \\
+Classes & \code{classId} & name, \code{teacherSub} (owning teacher), \code{studentIds} (roster as a string set) \\
+Sessions & \code{classId}, \code{date} & photos with per-face boxes and matches, \code{facesDetected}, \code{pendingKeys} / \code{processedKeys} (multi-photo and idempotency), \code{alertsSent} \\
+Attendance & \code{classId}, \code{date\#studentId} & source (\emph{auto}/\emph{manual}), similarity, photo key. GSI \code{by-student} (\code{studentId}, \code{date}) for student reports \\
+Usage & \code{month} & Rekognition calls per API group, the counter behind the free-tier cap \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================
+\section{Working Implementation}
+The figures below are screenshots of the deployed system at \url{\liveUrl}. The demo class uses public-domain NASA photos of the Artemis II crew. Four crew members are enrolled from their official portraits. The two backup astronauts are on the roster but have no face data.
+
+\begin{figure}[H]
+\centering
+\shot[width=0.86\linewidth]{attendance.jpg}
+\caption{Live attendance session (27 Nov) from one uploaded photo. Rekognition detected 6 faces. The 4 enrolled crew members are recognised and boxed in green with their names. The 2 backup astronauts, who have no face data, are boxed in red as \emph{unknown} and listed absent, each with a manual ``Mark present'' override.}
+\label{fig:session}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.46\textwidth}\centering
+  \shot{signin.jpg}
+  \caption{Sign-in through Amazon Cognito (no self sign-up). New users set their own password at first login.}
+\end{subfigure}\hspace{0.03\textwidth}
+\begin{subfigure}[t]{0.46\textwidth}\centering
+  \shot{students.jpg}
+  \caption{Students: 4 faces enrolled (indexed in Rekognition), 2 awaiting a photo. Top right: signed in with the \textsc{teacher} role.}
+\end{subfigure}\\[2pt]
+\begin{subfigure}[t]{0.46\textwidth}\centering
+  \shot{report.jpg}
+  \caption{Class report summary: 7 sessions, 71.4\% average attendance, 2 students below 75\%, and students present per session.}
+\end{subfigure}\hspace{0.03\textwidth}
+\begin{subfigure}[t]{0.46\textwidth}\centering
+  \shot{report_table.jpg}
+  \caption{Per-student attendance, with rows below 75\% highlighted. The footer shows this month's Rekognition calls against the free-tier cap.}
+\end{subfigure}
+\caption{Authentication, student management and attendance reporting on the live dashboard.}
+\label{fig:shots}
+\end{figure}
+
+% =====================================================================
+\section{Testing and Results}
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}l c Y@{}}
+\toprule
+\textbf{Test suite} & \textbf{Result} & \textbf{What it covers} \\
+\midrule
+Lambda unit tests (pytest + moto) & 32/32 pass & Roster filtering, one face per student, multi-photo union, duplicate events, alert rules, role checks, enrollment face-count checks, Rekognition cap \\
+Infrastructure tests (CDK + Jest) & 11/11 pass & Private buckets, Cognito on every route, scoped IAM, immutable \code{studentId}, DynamoDB within free capacity, no paid metrics, alarms, budget \\
+End-to-end smoke test (live stack) & 25/25 pass & Temporary teacher sign-in, all API paths, S3 $\rightarrow$ Lambda $\rightarrow$ Rekognition $\rightarrow$ DynamoDB, CORS, private bucket, website and deep links. Re-run on 27 Nov without the photo step: 17/17. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{Live recognition results on the deployed stack (public-domain NASA photos).}
+\begin{tabularx}{\textwidth}{@{}l c c Y@{}}
+\toprule
+\textbf{Group photo} & \textbf{Faces} & \textbf{Matched} & \textbf{Outcome} \\
+\midrule
+Artemis II crew portrait (4 people, in spacesuits) & 4 & 4/4 & Wiseman, Glover, Hansen 100.0\%; Koch 99.9\%. The photo was taken years after the enrollment portraits. \\
+Prime + backup crew (6 people) & 6 & 4/4 & All 4 enrolled crew at 100.0\%. The 2 backups (no face data) were correctly reported as \emph{unknown} and marked absent. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{lstlisting}[caption={Terminal output: one-command deployment and a live recognition run (abridged).},captionpos=b]
+$ cd infra && npm run deploy              # builds web/, then cdk deploy
+ OK  CloudAttendStack        Deployment time: 43.69s
+Outputs:
+CloudAttendStack.WebUrl = https://d2di3cn41yfc1c.cloudfront.net
+CloudAttendStack.ApiUrl = https://u49c7r7bjl.execute-api.ap-south-1.amazonaws.com/prod/
+CloudAttendStack.UserPoolId = ap-south-1_HOZtXdbfi
+$ python scripts/seed_faces.py --verify demo-images/1-take-attendance-6-people.jpg --date 2026-11-27
+  6 faces detected
+   - box left=0.68 top=0.13: Victor Glover (100.0%)
+   - box left=0.82 top=0.14: Reid Wiseman (100.0%)
+   - box left=0.42 top=0.10: Jeremy Hansen (100.0%)
+   - box left=0.25 top=0.10: unknown
+   - box left=0.11 top=0.18: unknown
+   - box left=0.55 top=0.23: Christina Koch (100.0%)
+  matched 4/4
+\end{lstlisting}
+
+\textbf{Cost.} The system was designed to stay inside the AWS Free Tier, and it has. On 27 Nov 2026, AWS Budgets reported \textbf{\$0.00 actual and \$0.00 forecast spend} for the month, after 33 Rekognition calls (24 search/index, 9 detect) against the 900-per-group monthly cap. At class scale, a 40-student photo costs 1 \code{DetectFaces} plus 40 \code{SearchFacesByImage} calls.
+
+% =====================================================================
+\section{Conclusion and Future Work}
+CloudAttend meets all four objectives. A single classroom photo turns into an attendance record within seconds, on a fully serverless, event-driven, role-secured and monitored AWS backend that deploys with one command and costs nothing at class scale. Future work: liveness checks against photo spoofing, Rekognition \emph{user vectors} (several reference photos per student) for better recall, a mobile capture app, and exporting reports to the university ERP.
+
+\end{document}

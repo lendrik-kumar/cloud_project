@@ -17,3 +17,10 @@ web/public/config.json
 
 # local scratch: venv, deploy logs, stack outputs
 local/
+
+# LaTeX build files
+*.aux
+*.out
+*.toc
+*.synctex.gz
+report/*.log

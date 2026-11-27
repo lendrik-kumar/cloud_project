@@ -104,7 +104,7 @@ export function EnrollPhotoPanel({ student, initialUploadUrl, uploadUrlIssuedAt 
       </div>
       <p className="muted small">
         <span className="mono">{current.studentId}</span> · status{' '}
-        <EnrollBadge status={current.enrollStatus} error={current.enrollError} />
+        <EnrollBadge status={current.enrollStatus} error={current.enrollError} busy={phase === 'processing'} />
       </p>
 
       {(phase === 'pick' || phase === 'uploading') && (

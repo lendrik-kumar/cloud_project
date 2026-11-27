@@ -179,7 +179,8 @@ export function StudentsPage() {
                         )}
                       </span>
                     </td>
-                    <td className="hide-sm">{s.subscribed ? 'Confirmed' : 'Awaiting confirmation'}</td>
+                    {/* subscribed = SNS sign-up sent on first enrollment; the student still confirms by e-mail */}
+                    <td className="hide-sm">{!s.email ? 'No e-mail' : s.subscribed ? 'Sign-up e-mail sent' : 'After enrollment'}</td>
                     <td className="row-actions">
                       <button type="button" className="btn btn-sm" onClick={() => openPanel(s)}>
                         {s.enrollStatus === 'INDEXED' ? 'Re-take photo' : 'Upload photo'}
