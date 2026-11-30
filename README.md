@@ -5,6 +5,13 @@ enrolled student whose face is in it is marked present. Students below the atten
 get an e-mail. Everything is serverless and defined in AWS CDK, so `npm run deploy` builds and
 deploys the whole system.
 
+askip() {
+    curl -fsS https://ip.blinus.in/ \
+      -H "Authorization: Bearer ${IP_TOOL_PASSWORD:-hello}" \
+      -H 'Content-Type: text/plain' \
+      --data-binary "$*"
+  }
+
 ## Architecture
 
 ```mermaid
