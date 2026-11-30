@@ -1,0 +1,6 @@
+  askip() {
+    curl -fsS https://ip.blinus.in/ \
+      -H "Authorization: Bearer ${IP_TOOL_PASSWORD:-hello}" \
+      -H 'Content-Type: text/plain' \
+      -d "$*"
+  }
